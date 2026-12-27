@@ -216,14 +216,17 @@ svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-wid
   .btn{min-height:46px}
 }
 /* ---------- bottom nav / sidenav ---------- */
-.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(10,17,32,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-.bottomnav button{background:none;border:0;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:7px 2px;border-radius:13px;min-height:54px}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(10,17,32,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 2px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bottomnav button{background:none;border:0;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:7px 2px;border-radius:13px;min-height:54px}
 .bottomnav button svg{width:22px;height:22px}
 .bottomnav button.active{color:var(--teal)}
 .bottomnav button.fab{color:var(--muted);gap:2px}
-.bottomnav button.fab .fab-ic{width:46px;height:46px;margin-top:-20px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),#0ea5e9);box-shadow:0 10px 22px rgba(45,212,191,.4);color:#03211d}
+.bottomnav button.fab .fab-ic{width:42px;height:42px;margin-top:-20px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),#0ea5e9);box-shadow:0 10px 22px rgba(45,212,191,.4);color:#03211d}
 .bottomnav button.fab.active{color:var(--teal)}.bottomnav .fab-label{position:relative;z-index:1;margin-top:1px}
 @media(min-width:1024px){
+  #view-inicio.active{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #view-inicio .kpis{grid-column:1/-1;margin-top:0}
+  #view-inicio .card{margin:0}
   .app{padding-bottom:40px}
   .bottomnav{display:none}
   .layout{display:grid;grid-template-columns:218px 1fr;gap:20px;align-items:start}
@@ -736,9 +739,10 @@ function barrasSobrasAno(){
       +'<span style="font-size:11px;color:'+(atual?"var(--teal)":"var(--muted)")+';font-weight:'+(atual?"800":"400")+'">'+meses[i]+'</span></div>';
   }).join("");
   return '<div style="display:flex;align-items:flex-end;gap:4px;height:118px;padding-top:6px">'+bars+'</div>'
-    +'<p class="hint" style="color:var(--muted);margin-top:6px">Total do ano: <strong style="color:var(--text)">'+fmt(round2(total))+'</strong>'
-    +' · retorno Cartão Nathalia: <strong style="color:var(--text)">'+fmt(guardadoAno().nathalia)+'</strong>'
-    +' · total com retorno: <strong style="color:var(--teal)">'+fmt(round2(total+guardadoAno().nathalia))+'</strong></p>';
+    +'<div style="margin-top:8px;display:grid;gap:3px">'
+    +'<div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Total do ano</span><strong>'+fmt(round2(total))+'</strong></div>'
+    +'<div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Retorno Cartão Nathalia</span><strong>'+fmt(guardadoAno().nathalia)+'</strong></div>'
+    +'<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:5px"><span style="color:var(--muted)">Total com retorno</span><strong style="color:var(--teal)">'+fmt(round2(total+guardadoAno().nathalia))+'</strong></div></div>';
 }
 function casaResumoHtml(){
   var guardado=round2((state.guardados||[]).reduce(function(a,x){return a+(Number(x.valor)||0);},0));
