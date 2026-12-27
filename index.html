@@ -224,7 +224,7 @@ svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .bottomnav button.fab .fab-ic{width:42px;height:42px;margin-top:-20px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),#0ea5e9);box-shadow:0 10px 22px rgba(45,212,191,.4);color:#03211d}
 .bottomnav button.fab.active{color:var(--teal)}.bottomnav .fab-label{position:relative;z-index:1;margin-top:1px}
 @media(min-width:1024px){
-  #view-inicio.active{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #view-inicio.active{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
   #view-inicio .kpis{grid-column:1/-1;margin-top:0}
   #view-inicio .card{margin:0}
   .app{padding-bottom:40px}
@@ -761,9 +761,8 @@ function renderInicio(){
     + kpi("Cartão não pago","var(--violet)",fmt(r.cartaoPago?0:r.cartao),r.cartaoPago?"fatura paga":state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
     + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
     +'</div>';
-  html+='<div class="card"><h2>Para onde vai o dinheiro</h2>'+donutDespesas(r)+'</div>';
-  html+='<div class="card"><h2>Sobras do ano</h2>'+barrasSobrasAno()+'</div>';
-  html+=casaResumoHtml();
+  html+='<div class="card"><h2>Resumo do mês</h2>'+donutDespesas(r)+'</div>';
+  html+='<div class="card"><h2>Projeção do ano</h2>'+barrasSobrasAno()+'</div>';
   document.getElementById("view-inicio").innerHTML=html;
 }
 
