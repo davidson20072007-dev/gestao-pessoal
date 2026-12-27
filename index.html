@@ -1359,7 +1359,8 @@ window.addEventListener("focus",function(){ drivePoll(); });
 /* ---------------- SUPABASE ---------------- */
 var LS_SUPA="gestao-pessoal-supabase-v1";
 var supa={client:null,connected:false,statusText:"Supabase não conectado.",busy:false,lastHash:null};
-function supaConfig(){ try{return JSON.parse(localStorage.getItem(LS_SUPA)||"{}");}catch(e){return {};} }
+var SUPA_PADRAO={url:"https://wxqhwwugdgeukfnuvcda.supabase.co",key:"sb_publishable_9-fRbCAvISz7IwM6k_4kRw_DFS6eUI2"};
+function supaConfig(){ try{var c=JSON.parse(localStorage.getItem(LS_SUPA)||"{}"); if(!c.url)c.url=SUPA_PADRAO.url; if(!c.key)c.key=SUPA_PADRAO.key; return c;}catch(e){return {url:SUPA_PADRAO.url,key:SUPA_PADRAO.key};} }
 function saveSupaConfig(patch){ var c=supaConfig(); Object.keys(patch).forEach(function(k){c[k]=patch[k];});
   try{localStorage.setItem(LS_SUPA,JSON.stringify(c));}catch(e){} return c; }
 function setSupaStatus(t){ supa.statusText=t; var el=document.getElementById("supaStatus"); if(el) el.textContent=t;
