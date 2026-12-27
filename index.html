@@ -1627,7 +1627,7 @@ document.getElementById("importFile").addEventListener("change",function(){
 /* ---------------- início ---------------- */
 renderAll();
 go("inicio");
-if(driveConfig().clientId && driveConfig().hint) setTimeout(function(){driveConnect(true);},600);
+/* Drive nao conecta mais sozinho: sincronizacao e pelo Supabase */
 if(supaConfig().url && supaConfig().key) setTimeout(function(){supaConnect(true);},800);
 </script>
 </body>
