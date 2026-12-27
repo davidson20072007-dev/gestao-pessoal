@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <title>Gestão Pessoal</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
   --bg:#0b1220; --bg2:#0e1729; --card:#141f36; --card2:#182642; --line:#243355;
@@ -514,7 +515,7 @@ function normalize(s){
 function save(fromRemote){
   state.atualizadoEm = new Date().toISOString();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
-  if(!fromRemote) driveScheduleUpload();
+  if(!fromRemote){ driveScheduleUpload(); supaScheduleUpload(); }
 }
 function hashState(){
   var str = JSON.stringify(state), h=5381;
@@ -935,6 +936,17 @@ function renderMais(){
   var r=resumo();
   var dc=driveConfig();
   var html='<div class="section-head"><h2>Mais</h2><small>configurações, backup e resumo</small></div><div class="grid cols2">';
+
+  var sc=supaConfig();
+  html+='<div class="card"><h2>'+icon("cloud")+'Sincronização Supabase</h2>'
+    +'<p class="sub">Sem Drive: os dois abrem o link, entram uma vez e sincroniza sozinho.</p>'
+    +'<div class="field"><label for="supaUrl">URL do projeto</label><input id="supaUrl" type="text" placeholder="https://xxxx.supabase.co" value="'+esc(sc.url||"")+'" autocomplete="off"></div>'
+    +'<div class="field"><label for="supaKey">Chave anon (public)</label><input id="supaKey" type="text" placeholder="eyJhbGciOi..." value="'+esc(sc.key||"")+'" autocomplete="off"></div>'
+    +'<div class="field"><label for="supaEmail">E-mail</label><input id="supaEmail" type="email" placeholder="seuemail@gmail.com" value="'+esc(sc.email||"")+'" autocomplete="off"></div>'
+    +'<div class="field"><label for="supaSenha">Senha</label><input id="supaSenha" type="password" placeholder="sua senha" autocomplete="off"></div>'
+    +'<div class="btn-row"><button class="btn primary" type="button" data-action="supa-connect">'+icon("cloud")+(supa.connected?"Reconectar":"Entrar e sincronizar")+'</button>'
+    +(supa.connected?'<button class="btn ghost" type="button" data-action="supa-disconnect">Sair</button>':"")
+    +'</div><p class="note" style="margin-top:12px" id="supaStatus">'+esc(supa.statusText)+'</p></div>';
 
   html+='<div class="card"><h2>'+icon("cloud")+'Sincronização Google Drive</h2>'
     +'<p class="sub">Mesmo esquema do Gestão Financeira: arquivo <code>'+DRIVE_FILE+'</code> na pasta <code>'+DRIVE_FOLDER+'</code>. Compartilhe a pasta como <b>Editor</b> com a outra conta e os dois editam como principal — lançou num celular, aparece no outro em segundos.</p>'
@@ -1401,6 +1413,83 @@ function driveScheduleUpload(){
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) drivePoll(); });
 window.addEventListener("focus",function(){ drivePoll(); });
 
+/* ---------------- SUPABASE ---------------- */
+var LS_SUPA="gestao-pessoal-supabase-v1";
+var supa={client:null,connected:false,statusText:"Supabase não conectado.",busy:false,lastHash:null};
+function supaConfig(){ try{return JSON.parse(localStorage.getItem(LS_SUPA)||"{}");}catch(e){return {};} }
+function saveSupaConfig(patch){ var c=supaConfig(); Object.keys(patch).forEach(function(k){c[k]=patch[k];});
+  try{localStorage.setItem(LS_SUPA,JSON.stringify(c));}catch(e){} return c; }
+function setSupaStatus(t){ supa.statusText=t; var el=document.getElementById("supaStatus"); if(el) el.textContent=t;
+  var pill=document.getElementById("syncPill"),txt=document.getElementById("syncPillText");
+  if(supa.connected&&pill&&txt){ pill.className="sync-pill on"; txt.textContent="Supabase conectado"; } }
+function supaClient(){
+  var c=supaConfig(); if(!c.url||!c.key) return null;
+  if(!window.supabase) return null;
+  if(!supa.client) supa.client=window.supabase.createClient(c.url,c.key);
+  return supa.client;
+}
+function supaConnect(auto){
+  var url=((document.getElementById("supaUrl")||{}).value||supaConfig().url||"").trim();
+  var key=((document.getElementById("supaKey")||{}).value||supaConfig().key||"").trim();
+  var email=((document.getElementById("supaEmail")||{}).value||supaConfig().email||"").trim();
+  var senha=((document.getElementById("supaSenha")||{}).value||"");
+  if(!url||!key){ if(!auto) toast("Cole a URL e a chave do Supabase."); return; }
+  saveSupaConfig({url:url,key:key,email:email});
+  supa.client=null;
+  var client=supaClient();
+  if(!client){ if(auto){setTimeout(function(){supaConnect(true);},1500);} else toast("Supabase ainda carregando."); return; }
+  setSupaStatus("Conectando ao Supabase…");
+  client.auth.getSession().then(function(res){
+    if(res.data&&res.data.session) return supaAfterLogin();
+    if(auto||!senha){ setSupaStatus("Supabase desconectado. Digite a senha e toque em Entrar."); return; }
+    return client.auth.signInWithPassword({email:email,password:senha}).then(function(r){
+      if(r.error){ setSupaStatus("Login recusado: "+r.error.message); return; }
+      return supaAfterLogin();
+    });
+  }).catch(function(e){ setSupaStatus("Falha no Supabase: "+e.message); });
+}
+function supaAfterLogin(){
+  var client=supaClient();
+  return client.from("gestao_pessoal").select("dados").eq("id","casa").maybeSingle().then(function(r){
+    if(r.error) throw new Error(r.error.message);
+    supa.connected=true;
+    if(r.data&&r.data.dados&&r.data.dados.receitas){
+      var remoteHash=hashOf(r.data.dados);
+      if(remoteHash!==hashState()&&supa.lastHash&&hashState()!==supa.lastHash){
+        /* mudou dos dois lados: fica o mais recente */
+        if((r.data.dados.atualizadoEm||"")>(state.atualizadoEm||"")){ state=normalize(r.data.dados); save(true); renderAll(); }
+        else return supaUpload();
+      }else if(remoteHash!==hashState()){
+        state=normalize(r.data.dados); save(true); renderAll(); toast("Dados atualizados do Supabase.");
+      }
+      supa.lastHash=hashState();
+    }else{
+      return supaUpload();
+    }
+    setSupaStatus("Supabase conectado e sincronizado."); renderMais();
+    client.channel("gp").on("postgres_changes",{event:"*",schema:"public",table:"gestao_pessoal"},function(){ supaPoll(); }).subscribe();
+    setInterval(supaPoll,12000);
+  });
+}
+function supaUpload(){
+  var client=supaClient(); if(!client||!supa.connected) return Promise.resolve();
+  supa.lastHash=hashState();
+  return client.from("gestao_pessoal").upsert({id:"casa",dados:state,atualizado_em:new Date().toISOString()})
+    .then(function(r){ if(r.error) setSupaStatus("Falha ao enviar: "+r.error.message);
+      else setSupaStatus("Supabase sincronizado às "+new Date().toLocaleTimeString("pt-BR")+"."); });
+}
+var supaTimer=null;
+function supaScheduleUpload(){ if(!supa.connected) return; clearTimeout(supaTimer);
+  supaTimer=setTimeout(function(){supaUpload();},800); }
+function supaPoll(){
+  var client=supaClient(); if(!client||!supa.connected||supa.busy) return; supa.busy=true;
+  client.from("gestao_pessoal").select("dados").eq("id","casa").maybeSingle().then(function(r){
+    if(r.data&&r.data.dados&&hashOf(r.data.dados)!==hashState()&&hashState()===supa.lastHash){
+      state=normalize(r.data.dados); save(true); supa.lastHash=hashState(); renderAll(); toast("Atualizado pelo outro aparelho.");
+    }
+  }).catch(function(){}).then(function(){supa.busy=false;});
+}
+
 /* ---------------- ações ---------------- */
 document.addEventListener("click",function(ev){
   var btn=ev.target.closest("[data-action]");
@@ -1441,6 +1530,9 @@ document.addEventListener("click",function(ev){
   else if(action==="lc-estorno"){ lancarForm.estorno=!lancarForm.estorno; btn.classList.toggle("on",lancarForm.estorno); btn.setAttribute("aria-pressed",lancarForm.estorno); }
   else if(action==="lc-oculto"){ lancarForm.oculto=!lancarForm.oculto; btn.classList.toggle("on",lancarForm.oculto); btn.setAttribute("aria-pressed",lancarForm.oculto); }
   else if(action==="lc-salvar") salvarLancamento();
+  else if(action==="supa-connect") supaConnect(false);
+  else if(action==="supa-disconnect"){ var sc2=supaClient(); if(sc2) sc2.auth.signOut();
+    supa.connected=false; setSupaStatus("Supabase desconectado."); renderMais(); }
   else if(action==="lancar-outros") lancarOutros();
   else if(action==="add-guardado"){
     var gn=document.getElementById("gdNome").value.trim(), gv=parseValor(document.getElementById("gdValor").value);
@@ -1536,6 +1628,7 @@ document.getElementById("importFile").addEventListener("change",function(){
 renderAll();
 go("inicio");
 if(driveConfig().clientId && driveConfig().hint) setTimeout(function(){driveConnect(true);},600);
+if(supaConfig().url && supaConfig().key) setTimeout(function(){supaConnect(true);},800);
 </script>
 </body>
 </html>
