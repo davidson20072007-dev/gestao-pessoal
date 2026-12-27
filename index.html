@@ -736,7 +736,9 @@ function barrasSobrasAno(){
       +'<span style="font-size:11px;color:'+(atual?"var(--teal)":"var(--muted)")+';font-weight:'+(atual?"800":"400")+'">'+meses[i]+'</span></div>';
   }).join("");
   return '<div style="display:flex;align-items:flex-end;gap:4px;height:118px;padding-top:6px">'+bars+'</div>'
-    +'<p class="hint" style="color:var(--muted);margin-top:6px">Total do ano: <strong style="color:var(--text)">'+fmt(round2(total))+'</strong></p>';
+    +'<p class="hint" style="color:var(--muted);margin-top:6px">Total do ano: <strong style="color:var(--text)">'+fmt(round2(total))+'</strong>'
+    +' · retorno Cartão Nathalia: <strong style="color:var(--text)">'+fmt(guardadoAno().nathalia)+'</strong>'
+    +' · total com retorno: <strong style="color:var(--teal)">'+fmt(round2(total+guardadoAno().nathalia))+'</strong></p>';
 }
 function casaResumoHtml(){
   var guardado=round2((state.guardados||[]).reduce(function(a,x){return a+(Number(x.valor)||0);},0));
