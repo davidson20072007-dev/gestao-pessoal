@@ -121,6 +121,13 @@ svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-wid
 .bar{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:99px;transition:width .45s ease}
 .progress-note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.ajuste-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:13px}
+.ajuste-table{border-collapse:collapse;min-width:760px;width:100%;font-size:13px}
+.ajuste-table th,.ajuste-table td{padding:8px;border-bottom:1px solid rgba(36,51,85,.65);text-align:right;white-space:nowrap}
+.ajuste-table th:first-child,.ajuste-table td:first-child{text-align:left;font-weight:700;color:var(--muted);position:sticky;left:0;background:#101b33}
+.ajuste-table thead th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.ajuste-table input{width:92px;background:#0d1730;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:13.5px;text-align:right}
+.ajuste-table input:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(45,212,191,.18)}
 
 /* ---------- buttons & forms ---------- */
 .btn{white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:11px 18px;font-weight:700;font-size:14px;min-height:46px}
@@ -375,6 +382,15 @@ function parseValor(s){
 function round2(v){ return Math.round((Number(v)||0)*100)/100; }
 
 /* ---------------- contas de janeiro/2027 (planilha Orçamento 2027) ---------------- */
+function ajustesPadrao2027(){
+  var receitas={}, lancamento={};
+  for(var i=1;i<=12;i++){
+    var mes="2027-"+String(i).padStart(2,"0");
+    receitas[mes]=-500;
+    lancamento[mes]= i===1?589 : (i===2?560 : 200);
+  }
+  return {receitas:receitas,lancamento:lancamento};
+}
 function seed(){
   var m="2027-01";
   function fixa(nome,valor,dia,pago,categoria,icone){ var o={id:uid()+nome.length,nome:nome,valor:valor,dia:dia,categoria:categoria,icone:icone,pagos:{}}; o.pagos[m]=!!pago; return o; }
@@ -387,11 +403,11 @@ function seed(){
       {id:uid()+"r1",nome:"Salário Davidson",valor:4000},
       {id:uid()+"r2",nome:"Salário Nathalia",valor:2300},
       {id:uid()+"r3",nome:"Flash Davidson",valor:119.60},
-      {id:uid()+"r4",nome:"Flash Nathalia",valor:409}
+      {id:uid()+"r4",nome:"Flash Nathalia",valor:409,valoresMensais:{"2027-02":400,"2027-03":400,"2027-04":400,"2027-05":400,"2027-06":400,"2027-07":400,"2027-08":400,"2027-09":400,"2027-10":400,"2027-11":400,"2027-12":400}}
     ],
     fixas:[
       fixa("Seguro do carro",250,10,false,"Transporte","shield"),
-      fixa("Mercado",1000,5,false,"Mercado","cart"),
+      Object.assign(fixa("Mercado",1000,5,false,"Mercado","cart"),{valoresMensais:{"2027-01":300}}),
       fixa("Planos de celular",70,15,false,"Assinaturas","phone"),
       fixa("Internet",100,12,false,"Casa","wifi"),
       fixa("Condomínio",405,10,false,"Casa","home"),
@@ -399,7 +415,7 @@ function seed(){
       fixa("Luz",130,20,false,"Casa","bolt"),
       fixa("Remédios",120,8,false,"Saúde","pill"),
       fixa("Barbeiro",70,14,false,"Beleza","scissors"),
-      fixa("Extras",1290,1,false,"Extras","repeat"),
+      Object.assign(fixa("Extras",1500,1,false,"Extras","repeat"),{valoresMensais:{"2027-01":1290,"2027-02":1400}}),
       fixa("Academia",120,6,false,"Saúde","dumbbell")
     ],
     lancamentos:[
@@ -412,6 +428,11 @@ function seed(){
       lanc("Panetone 2X",150.0,"Compras","Cartão Casa","2027-01-05",2,0),
       lanc("Mercado",69.49,"Compras","Cartão Casa","2027-01-05",1,0),
       lanc("Mc Donalds",74.7,"Compras","Cartão Casa","2027-01-05",1,0),
+      lanc("Top Doces",80.0,"Compras","Cartão Casa","2027-01-05",1,0),
+      lanc("Incensos",10.0,"Compras","Cartão Casa","2027-01-05",1,0),
+      lanc("Guanabara",193.86,"Compras","Cartão Casa","2027-01-05",1,0),
+      lanc("Mundial",237.62,"Mercado","Pix","2027-01-05",1,0),
+      lanc("Guanabara",177.0,"Mercado","Pix","2027-01-05",1,0),
       lanc("Bagaggio 4X",247.84,"Compras","Cartão Nathalia","2027-01-05",4,3),
       lanc("Riachuelo 3X",154.95,"Compras","Cartão Nathalia","2027-01-05",3,1),
       lanc("Shoppe 6X",371.94,"Compras","Cartão Nathalia","2027-02-05",6,2),
@@ -438,7 +459,8 @@ function seed(){
       {id:uid()+"c1",nome:"Cartão Casa",limite:8000,diaVencimento:28,classe:"nubank"},
       {id:uid()+"c2",nome:"Cartão Nathalia",limite:5000,diaVencimento:3,classe:"santander"}
     ],
-    metas:[{id:uid()+"m1",nome:"Aliança",mensal:200,acumulado:0,objetivo:2400,inicio:"02/2027"}]
+    metas:[{id:uid()+"m1",nome:"Aliança",mensal:200,acumulado:0,objetivo:2400,inicio:"02/2027"}],
+    ajustesMensais:ajustesPadrao2027()
   };
 }
 /* ---------------- estado ---------------- */
@@ -464,6 +486,9 @@ function normalize(s){
   s.metas.forEach(function(m){ if(!m.id) m.id=uid(); m.mensal=Number(m.mensal)||0; m.acumulado=Number(m.acumulado)||0; m.objetivo=Number(m.objetivo)||0; });
   s.meta=s.metas[0];
   s.mes=s.mes||"2026-12";
+  if(!s.ajustesMensais) s.ajustesMensais=ajustesPadrao2027();
+  s.ajustesMensais.receitas=s.ajustesMensais.receitas||{};
+  s.ajustesMensais.lancamento=s.ajustesMensais.lancamento||{};
   s.fixas.forEach(function(f){ if(!f.pagos){ f.pagos={}; if(f.pago) f.pagos[s.mes]=true; } });
   [s.receitas,s.fixas,s.lancamentos,s.cartoes,s.metas].forEach(function(list){
     list.forEach(function(item){ if(!item.id || !/^[A-Za-z0-9_-]+$/.test(String(item.id))) item.id=uid(); });
@@ -509,26 +534,40 @@ function lancDoMes(){
 function valorMesLanc(l){ return l.parcelas>1 ? round2(l.valor/l.parcelas) : l.valor; }
 function faltamParcelas(l){ return Math.max(0,(l.parcelas||1)-(l.parcelasPagas||0)); }
 function restanteLanc(l){ return l.parcelas>1 ? round2(valorMesLanc(l)*faltamParcelas(l)) : l.valor; }
+function valorMensalItem(item,mes){
+  mes=mes||mesAtual();
+  if(item.valoresMensais && item.valoresMensais[mes]!=null) return Number(item.valoresMensais[mes])||0;
+  return Number(item.valor)||0;
+}
+function ajusteReceitasMes(mes){
+  mes=mes||mesAtual();
+  return round2(state.ajustesMensais&&state.ajustesMensais.receitas?Number(state.ajustesMensais.receitas[mes])||0:0);
+}
+function ajusteLancMes(mes){
+  mes=mes||mesAtual();
+  return round2(state.ajustesMensais&&state.ajustesMensais.lancamento?Number(state.ajustesMensais.lancamento[mes])||0:0);
+}
 function isCartao(pag){ return state.cartoes.some(function(c){return c.nome===pag;}) || pag==="Cartão Casa" || pag==="Cartão Nathalia"; }
 
 function resumo(){
-  var receitas = state.receitas.reduce(function(a,r){return a+(Number(r.valor)||0);},0);
+  var receitas = state.receitas.reduce(function(a,r){return a+valorMensalItem(r);},0) + ajusteReceitasMes();
   var fixasTotal=0, fixasPagas=0;
   state.fixas.forEach(function(f){
-    fixasTotal += Number(f.valor)||0;
-    if(f.pagos && f.pagos[mesAtual()]) fixasPagas += Number(f.valor)||0;
+    fixasTotal += valorMensalItem(f);
+    if(f.pagos && f.pagos[mesAtual()]) fixasPagas += valorMensalItem(f);
   });
   var dinheiro=0, cartao=0, ajuste=0, ajusteCartao=0;
   lancDoMes().forEach(function(l){
     if(l.oculto){ ajuste += valorMesLanc(l); if(isCartao(l.pagamento)) ajusteCartao += valorMesLanc(l); }
     else if(isCartao(l.pagamento)) cartao += valorMesLanc(l); else dinheiro += valorMesLanc(l);
   });
-  var despesas = fixasTotal + dinheiro + cartao + ajuste;
+  var ajusteTabela = ajusteLancMes();
+  var despesas = fixasTotal + dinheiro + cartao + ajuste + ajusteTabela;
   return {
     receitas:round2(receitas), fixasTotal:round2(fixasTotal), fixasPagas:round2(fixasPagas),
     fixasAbertas:round2(fixasTotal-fixasPagas), dinheiro:round2(dinheiro), cartao:round2(cartao),
     despesas:round2(despesas), sobra:round2(receitas-despesas),
-    faltaPagar:round2((fixasTotal-fixasPagas)+cartao+ajusteCartao)
+    faltaPagar:round2((fixasTotal-fixasPagas)+cartao+ajusteCartao+ajusteTabela)
   };
 }
 function faturaCartao(nome){
@@ -552,7 +591,7 @@ function comprometidoMes(nome, offset){
 }
 function porCategoria(){
   var map={};
-  state.fixas.forEach(function(f){ map[f.categoria]=(map[f.categoria]||0)+(Number(f.valor)||0); });
+  state.fixas.forEach(function(f){ map[f.categoria]=(map[f.categoria]||0)+valorMensalItem(f); });
   lancDoMes().filter(function(l){return !l.oculto;}).forEach(function(l){ map[l.categoria]=(map[l.categoria]||0)+valorMesLanc(l); });
   return Object.keys(map).map(function(k){return {nome:k,valor:round2(map[k])};})
     .filter(function(x){return x.valor>0;}).sort(function(a,b){return b.valor-a.valor;});
@@ -703,7 +742,7 @@ function vencimentosHtml(abertas){
     return {data:new Date(Number(p[0]),Number(p[1])-1,Number(f.dia)||1), html:
       '<div class="row"><div class="avatar" style="color:var(--amber)">'+icon(f.icone||"receipt")+'</div>'
       +'<div class="main"><strong>'+esc(f.nome)+'</strong><small>Vence em '+String(f.dia||1).padStart(2,"0")+'/'+mesAtual().slice(5)+'/'+mesAtual().slice(0,4)+'</small></div>'
-      +'<div class="amount">'+fmt(f.valor)+'</div>'
+      +'<div class="amount">'+fmt(valorMensalItem(f))+'</div>'
       +'<button class="toggle-paid is-open" type="button" data-action="toggle-pago" data-id="'+esc(f.id)+'">PAGUEI</button></div>'};
   });
   state.cartoes.forEach(function(c){
@@ -736,7 +775,7 @@ function renderContas(){
     + state.receitas.map(function(rec){
         return '<div class="row"><div class="avatar" style="color:var(--green)">'+icon("money")+'</div>'
           +'<div class="main"><strong>'+esc(rec.nome)+'</strong><small>Receita do mês</small></div>'
-          +'<div class="amount pos">'+fmt(rec.valor)+'</div>'
+          +'<div class="amount pos">'+fmt(valorMensalItem(rec))+'</div>'
           +'<button class="icon-btn" type="button" data-action="edit-receita" data-id="'+esc(rec.id)+'" aria-label="Editar receita">'+icon("edit")+'</button>'
           +'<button class="icon-btn" type="button" data-action="del-receita" data-id="'+esc(rec.id)+'" aria-label="Excluir receita">'+icon("trash")+'</button></div>';
       }).join("")
@@ -750,7 +789,7 @@ function renderContas(){
         var pago=!!(f.pagos&&f.pagos[mesAtual()]);
         return '<div class="row"><div class="avatar" style="color:'+(pago?"var(--green)":"var(--amber)")+'">'+icon(f.icone||"receipt")+'</div>'
           +'<div class="main"><strong>'+esc(f.nome)+'</strong><small>'+esc(f.categoria)+' · vence dia '+String(f.dia||"—").padStart(2,"0")+'</small></div>'
-          +'<div class="amount">'+fmt(f.valor)+'</div>'
+          +'<div class="amount">'+fmt(valorMensalItem(f))+'</div>'
           +'<button class="toggle-paid '+(pago?"is-paid":"is-open")+'" type="button" data-action="toggle-pago" data-id="'+esc(f.id)+'" aria-pressed="'+pago+'">'+(pago?"PAGO":"NÃO PAGO")+'</button>'
           +'<button class="icon-btn" type="button" data-action="edit-fixa" data-id="'+esc(f.id)+'" aria-label="Editar despesa fixa">'+icon("edit")+'</button>'
           +'<button class="icon-btn" type="button" data-action="del-fixa" data-id="'+esc(f.id)+'" aria-label="Excluir despesa fixa">'+icon("trash")+'</button></div>';
@@ -972,10 +1011,10 @@ function valorStr(v){ return String(Number(v)||0).replace(".",","); }
 function editReceita(rec){
   openModal(rec?"Editar receita":"Nova receita",[
     {key:"nome",label:"Nome",value:rec?rec.nome:""},
-    {key:"valor",label:"Valor mensal (R$)",value:rec?valorStr(rec.valor):"",inputmode:"decimal"}
+    {key:"valor",label:"Valor em "+mesLabel(mesAtual())+" (R$)",value:rec?valorStr(valorMensalItem(rec)):"",inputmode:"decimal",help:rec?"Muda só o mês selecionado; os outros meses ficam como estão.":""}
   ],function(v){
     if(!v.nome.trim()) return toast("Dê um nome para a receita.");
-    if(rec){ rec.nome=v.nome.trim(); rec.valor=round2(parseValor(v.valor)); }
+    if(rec){ rec.nome=v.nome.trim(); rec.valoresMensais=rec.valoresMensais||{}; rec.valoresMensais[mesAtual()]=round2(parseValor(v.valor)); }
     else state.receitas.push({id:uid(),nome:v.nome.trim(),valor:round2(parseValor(v.valor))});
     save(); renderAll(); toast("Receita salva.");
   });
@@ -983,13 +1022,13 @@ function editReceita(rec){
 function editFixa(f){
   openModal(f?"Editar despesa fixa":"Nova despesa fixa",[
     {key:"nome",label:"Nome",value:f?f.nome:""},
-    {key:"valor",label:"Valor mensal (R$)",value:f?valorStr(f.valor):"",inputmode:"decimal"},
+    {key:"valor",label:"Valor em "+mesLabel(mesAtual())+" (R$)",value:f?valorStr(valorMensalItem(f)):"",inputmode:"decimal",help:f?"Muda só o mês selecionado; os outros meses ficam como estão.":""},
     {key:"dia",label:"Dia do vencimento",value:f?f.dia:10,type:"number"},
     {key:"categoria",label:"Categoria",type:"select",options:CATEGORIAS.map(function(c){return c.nome;}),value:f?f.categoria:"Casa"}
   ],function(v){
     if(!v.nome.trim()) return toast("Dê um nome para a despesa.");
     var dia=Math.min(31,Math.max(1,parseInt(v.dia,10)||10));
-    if(f){ f.nome=v.nome.trim(); f.valor=round2(parseValor(v.valor)); f.dia=dia; f.categoria=v.categoria; }
+    if(f){ f.nome=v.nome.trim(); f.valoresMensais=f.valoresMensais||{}; f.valoresMensais[mesAtual()]=round2(parseValor(v.valor)); f.dia=dia; f.categoria=v.categoria; }
     else { var o={id:uid(),nome:v.nome.trim(),valor:round2(parseValor(v.valor)),dia:dia,categoria:v.categoria,icone:catInfo(v.categoria).icone,pagos:{}}; state.fixas.push(o); }
     save(); renderAll(); toast("Despesa fixa salva.");
   });
@@ -1082,16 +1121,42 @@ function verOcultos(){
 function ocultosHtml(){
   var lista=state.lancamentos.filter(function(l){return l.oculto;})
     .sort(function(a,b){return (b.data||"").localeCompare(a.data||"");});
-  var total=lancDoMes().filter(function(l){return l.oculto;}).reduce(function(a,l){return a+valorMesLanc(l);},0);
+  var totalOculto=lancDoMes().filter(function(l){return l.oculto;}).reduce(function(a,l){return a+valorMesLanc(l);},0);
+  var ano=mesAtual().slice(0,4);
+  var meses=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  function linhaAjuste(rotulo,tipo){
+    return '<tr><td>'+rotulo+'</td>'+meses.map(function(nome,i){
+      var mes=ano+"-"+String(i+1).padStart(2,"0");
+      var valor=tipo==="receitas"?ajusteReceitasMes(mes):ajusteLancMes(mes);
+      return '<td><input type="text" inputmode="decimal" aria-label="'+rotulo+" "+nome+"/"+ano+'" data-ajuste-tipo="'+tipo+'" data-ajuste-mes="'+mes+'" value="'+valorStr(valor)+'"></td>';
+    }).join("")+'</tr>';
+  }
   var html='<div class="card"><h2>'+icon("eye")+'Lançamento ajuste</h2>';
   if(ocultosVisiveis){
-    html+='<div class="rows">'+(lista.length?lista.map(function(l){return rowLanc(l,true);}).join(""):'<div class="empty">Nenhum lançamento ajuste ainda.</div>')+'</div>'
-      +'<p class="progress-note">Total ajuste neste mês: '+fmt(round2(total))+'</p>'
+    html+='<p class="sub">Tabela de ajustes de '+ano+': ajuste as receitas e o lançamento ajuste de todos os meses aqui, sem entrar mês a mês. Negativo nas receitas diminui o total de receitas; o lançamento ajuste entra nas despesas e no saldo, sem aparecer em nenhuma lista.</p>'
+      +'<div class="ajuste-table-wrap"><table class="ajuste-table"><thead><tr><th>Ajuste</th>'
+      + meses.map(function(nome){return '<th>'+nome+'</th>';}).join("")
+      +'</tr></thead><tbody>'
+      + linhaAjuste("Receitas","receitas")
+      + linhaAjuste("Lançamento ajuste","lancamento")
+      +'</tbody></table></div>'
+      +'<div class="btn-row" style="margin-top:12px"><button class="btn small primary" type="button" data-action="salvar-ajustes">Salvar ajustes</button></div>'
+      +'<p class="progress-note">Neste mês ('+esc(mesLabel(mesAtual()))+'): receitas '+fmt(ajusteReceitasMes())+' · lançamento ajuste '+fmt(ajusteLancMes())+(totalOculto?' · lançamentos ajuste avulsos '+fmt(round2(totalOculto)):'')+'</p>'
+      +(lista.length?'<div class="rows" style="margin-top:10px">'+lista.map(function(l){return rowLanc(l,true);}).join("")+'</div>':"")
       +'<div class="btn-row" style="margin-top:10px"><button class="btn small ghost" type="button" data-action="ocultar-ocultos">Esconder de novo</button></div>';
   }else{
     html+='<div class="btn-row"><button class="btn small" type="button" data-action="ver-ocultos">'+(state.pinOculto?"Ver com PIN":"Criar PIN e ver")+'</button></div>';
   }
   return html+'</div>';
+}
+function salvarAjustes(){
+  state.ajustesMensais=state.ajustesMensais||{receitas:{},lancamento:{}};
+  state.ajustesMensais.receitas=state.ajustesMensais.receitas||{};
+  state.ajustesMensais.lancamento=state.ajustesMensais.lancamento||{};
+  document.querySelectorAll("[data-ajuste-tipo]").forEach(function(input){
+    state.ajustesMensais[input.getAttribute("data-ajuste-tipo")][input.getAttribute("data-ajuste-mes")]=round2(parseValor(input.value));
+  });
+  save(); renderAll(); toast("Ajustes salvos.");
 }
 function confirmModal(title,msg,onOk){
   openModal(title,[{key:"_msg",label:msg,value:"",type:"hidden"}],function(){ onOk(); });
@@ -1366,6 +1431,7 @@ document.addEventListener("click",function(ev){
   else if(action==="lc-salvar") salvarLancamento();
   else if(action==="ver-ocultos") verOcultos();
   else if(action==="ocultar-ocultos"){ ocultosVisiveis=false; renderAll(); }
+  else if(action==="salvar-ajustes") salvarAjustes();
   else if(action==="meta-aporte") aporteMeta(id);
   else if(action==="edit-meta") editMeta(id);
   else if(action==="add-meta") editMeta(null);
