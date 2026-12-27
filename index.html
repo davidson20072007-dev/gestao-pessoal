@@ -701,7 +701,7 @@ function renderMetas(){
 }
 function donutDespesas(r){
   var partes=[
-    {label:"Fixas", valor:r.fixasTotal, cor:"#2dd4bf"},
+    {label:"Fixas", valor:round2(r.fixasTotal+r.ajusteTotal), cor:"#2dd4bf"},
     {label:"Cartão", valor:r.cartao, cor:"#f472b6"},
     {label:"Outros (Pix/Dinheiro)", valor:r.dinheiro, cor:"#60a5fa"}
   ].filter(function(x){return x.valor>0;});
