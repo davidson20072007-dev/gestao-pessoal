@@ -523,14 +523,18 @@ function resumo(mes){
     else if(isCartao(l.pagamento)) cartao += valorMesLanc(l); else dinheiro += valorMesLanc(l);
   });
   var ajusteTabela = ajusteLancMes(mes);
+  var pagasBase=fixasPagas+dinheiro+((state.cartaoPagos&&state.cartaoPagos[mes])?cartao:0);
+  var faltaBase=(fixasTotal-fixasPagas)+((state.cartaoPagos&&state.cartaoPagos[mes])?0:cartao);
+  var ajusteTotal=ajuste+ajusteTabela;
+  var ajusteNoPago = pagasBase>=faltaBase;
   var despesas = fixasTotal + dinheiro + cartao + ajuste + ajusteTabela;
   return {
     receitas:round2(receitas), fixasTotal:round2(fixasTotal), fixasPagas:round2(fixasPagas),
     fixasAbertas:round2(fixasTotal-fixasPagas), dinheiro:round2(dinheiro), cartao:round2(cartao),
     despesas:round2(despesas), sobra:round2(receitas-despesas), cartaoNathalia:round2(cartaoNathalia),
     cartaoPago:!!(state.cartaoPagos&&state.cartaoPagos[mes]),
-    pagasTotal:round2(fixasPagas+dinheiro+((state.cartaoPagos&&state.cartaoPagos[mes])?cartao:0)),
-    faltaPagar:round2((fixasTotal-fixasPagas)+((state.cartaoPagos&&state.cartaoPagos[mes])?0:cartao)+ajusteCartao+ajusteTabela)
+    pagasTotal:round2(pagasBase+(ajusteNoPago?ajusteTotal:0)),
+    faltaPagar:round2(faltaBase+(ajusteNoPago?0:ajusteTotal)), ajusteNoPago:ajusteNoPago, ajusteTotal:round2(ajusteTotal)
   };
 }
 function guardadoAno(){
@@ -745,11 +749,9 @@ function casaResumoHtml(){
 function renderInicio(){
   var r=resumo();
   var abertas=state.fixas.filter(function(f){return !(f.pagos&&f.pagos[mesAtual()]);});
-  var html='<div class="card"><p class="sub" style="margin:0">Sobra do mês</p>'
-    +'<div class="gd-total" style="color:'+(r.sobra<0?"var(--red)":"var(--green)")+'">'+fmt(r.sobra)+'</div>'
-    +'<p class="hint" style="color:var(--muted)">receitas '+fmt(r.receitas)+' · despesas '+fmt(r.despesas)+'</p></div>';
-  html+='<div class="kpis">'
-    + kpi("Falta pagar","var(--amber)",fmt(r.fixasAbertas),abertas.length+" conta(s) aguardando")
+  var html='<div class="kpis">'
+    + kpi("Sobra do mês",r.sobra<0?"var(--red)":"var(--green)",fmt(r.sobra),"receitas "+fmt(r.receitas)+" · despesas "+fmt(r.despesas))
+    + kpi("Falta pagar","var(--amber)",fmt(r.fixasAbertas+(r.ajusteNoPago?0:r.ajusteTotal)),abertas.length+" conta(s) aguardando")
     + kpi("Cartão não pago","var(--violet)",fmt(r.cartaoPago?0:r.cartao),r.cartaoPago?"fatura paga":state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
     + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
     +'</div>';
