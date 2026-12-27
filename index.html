@@ -438,7 +438,7 @@ function loadState(){
 function normalize(s){
   s.receitas=s.receitas||[]; s.fixas=s.fixas||[]; s.lancamentos=s.lancamentos||[];
   s.cartoes=s.cartoes||seed().cartoes;
-  if(!s.metas || !s.metas.length){ s.metas=[s.meta||{nome:"Aliança",mensal:200,acumulado:0,objetivo:2400,inicio:"02/2027"}]; }
+  if(!Array.isArray(s.metas)){ s.metas=s.meta?[s.meta]:[]; }
   s.metas.forEach(function(m){ if(!m.id) m.id=uid(); m.mensal=Number(m.mensal)||0; m.acumulado=Number(m.acumulado)||0; m.objetivo=Number(m.objetivo)||0; });
   s.meta=s.metas[0];
   s.mes=s.mes||"2026-12";
@@ -636,7 +636,7 @@ function ultimosLanc(n){
 
 
 function metasHtml(){
-  return '<div class="card"><h2>'+icon("ring")+'Metas</h2>'
+  return '<div class="card"><h2>'+icon("ring")+'Metas</h2>'+(state.metas.length?'':'<p class="sub">Nenhuma meta por aqui. Cria uma quando quiser.</p>')
   + state.metas.map(function(meta){
       var pct=meta.objetivo>0?Math.min(100,Math.round(meta.acumulado/meta.objetivo*100)):0;
       var falta=Math.max(0,round2(meta.objetivo-meta.acumulado));
@@ -1569,8 +1569,7 @@ document.addEventListener("click",function(ev){
   else if(action==="del-meta"){ var mm=state.metas.filter(function(x){return x.id===id;})[0];
     confirmModal("Excluir meta","Excluir a meta "+(mm?mm.nome:"")+"? O valor já guardado dela sai da lista.",function(){
       state.metas=state.metas.filter(function(x){return x.id!==id;});
-      if(!state.metas.length) state.metas=[{id:uid(),nome:"Aliança",mensal:200,acumulado:0,objetivo:2400,inicio:"02/2027"}];
-      state.meta=state.metas[0]; save(); renderAll(); toast("Meta excluída."); }); }
+save(); renderAll(); toast("Meta excluída."); }); }
   else if(action==="export-json") exportJSON();
   else if(action==="import-json") document.getElementById("importFile").click();
   else if(action==="download-html") downloadHTML();
