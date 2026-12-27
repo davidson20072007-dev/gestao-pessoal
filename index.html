@@ -763,9 +763,9 @@ function renderInicio(){
 
   html += '<div class="kpis">'
     + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
-    + kpi("Contas não pagas","var(--amber)",fmt(round2(r.fixasAbertas+(r.cartaoPago?0:r.cartao))),abertas.length+" conta(s) aguardando"+(r.cartaoPago?"":" + Cartão"))
+    + kpi("Contas não pagas","var(--amber)",fmt(r.fixasAbertas),abertas.length+" conta(s) aguardando")
     + kpi("Sobra do mês",r.sobra<0?"var(--red)":"var(--teal)",fmt(r.sobra),"receitas menos despesas")
-    + kpi("Total dos cartões","var(--violet)",fmt(r.cartao),state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
+    + kpi("Cartão não pago","var(--violet)",fmt(r.cartaoPago?0:r.cartao),r.cartaoPago?"fatura paga":state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
     +'</div>';
 
 
