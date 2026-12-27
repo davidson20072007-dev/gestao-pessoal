@@ -1234,23 +1234,24 @@ function driveFetch(url,opts){
     return res;
   });
 }
-function driveConnect(){
+function driveConnect(auto){
   var clientId=(document.getElementById("driveClientId")||{}).value||driveConfig().clientId||"";
   var hint=(document.getElementById("driveHint")||{}).value||driveConfig().hint||"";
   clientId=clientId.trim(); hint=hint.trim();
-  if(!clientId){ toast("Cole o Client ID do Google primeiro."); return; }
+  if(!clientId){ if(!auto) toast("Cole o Client ID do Google primeiro."); return; }
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){
+    if(auto){ setTimeout(function(){driveConnect(true);},1500); return; }
     setDriveStatus("O script do Google ainda não carregou (sem internet?). Tente de novo em alguns segundos.","err");
     toast("Google não carregou ainda."); return;
   }
   saveDriveConfig({clientId:clientId,hint:hint});
-  setDriveStatus("Abrindo o login do Google…","busy");
+  setDriveStatus(auto?"Reconectando ao Drive…":"Abrindo o login do Google…","busy");
   var client=google.accounts.oauth2.initTokenClient({
     client_id:clientId,
     scope:DRIVE_SCOPES,
     hint:hint||undefined,
     callback:function(resp){
-      if(resp.error){ setDriveStatus("Login cancelado ou recusado: "+resp.error,"err"); return; }
+      if(resp.error){ setDriveStatus(auto?"Drive desconectado. Toque em Conectar com Google.":"Login cancelado ou recusado: "+resp.error,"err"); updateSyncPill(); return; }
       drive.token=resp.access_token;
       drive.tokenExp=Date.now()+((resp.expires_in||3600)*1000);
       drive.connected=true;
@@ -1259,10 +1260,11 @@ function driveConnect(){
         .catch(function(e){ setDriveStatus("Conectou, mas a sincronização falhou: "+e.message,"err"); });
     },
     error_callback:function(err){
+      if(auto){ setDriveStatus("Drive desconectado. Toque em Conectar com Google.","err"); updateSyncPill(); return; }
       setDriveStatus("Não foi possível abrir o login do Google"+(err&&err.type?" ("+err.type+")":"")+". Confira o Client ID e a origem autorizada.","err");
     }
   });
-  client.requestAccessToken({prompt: hint? "" : "consent"});
+  client.requestAccessToken({prompt: (auto||hint)? "" : "consent"});
 }
 function fetchUserHint(){
   return fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+drive.token}})
@@ -1360,7 +1362,7 @@ function hashOf(obj){
 }
 function drivePoll(){
   if(!drive.connected||!drive.token||drive.busy) return;
-  if(Date.now()>drive.tokenExp-60000){ setDriveStatus("Sessão do Google perto de expirar — toque em Reconectar.","err"); return; }
+  if(Date.now()>drive.tokenExp-60000){ drive.connected=false; driveConnect(true); return; }
   var cfg=driveConfig();
   if(!cfg.fileId) return;
   drive.busy=true;
@@ -1533,6 +1535,7 @@ document.getElementById("importFile").addEventListener("change",function(){
 /* ---------------- início ---------------- */
 renderAll();
 go("inicio");
+if(driveConfig().clientId && driveConfig().hint) setTimeout(function(){driveConnect(true);},600);
 </script>
 </body>
 </html>
