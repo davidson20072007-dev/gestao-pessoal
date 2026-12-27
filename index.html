@@ -30,7 +30,7 @@ small{color:var(--muted)}
 svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- layout ---------- */
-.app{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
+.app{max-width:1520px;margin:0 auto;padding:18px 16px 110px}
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
 .brand-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,var(--teal),#0ea5e9);color:#04211d;box-shadow:0 8px 22px rgba(45,212,191,.35)}
@@ -592,7 +592,9 @@ function resumo(mes){
     receitas:round2(receitas), fixasTotal:round2(fixasTotal), fixasPagas:round2(fixasPagas),
     fixasAbertas:round2(fixasTotal-fixasPagas), dinheiro:round2(dinheiro), cartao:round2(cartao),
     despesas:round2(despesas), sobra:round2(receitas-despesas), cartaoNathalia:round2(cartaoNathalia),
-    faltaPagar:round2((fixasTotal-fixasPagas)+cartao+ajusteCartao+ajusteTabela)
+    cartaoPago:!!(state.cartaoPagos&&state.cartaoPagos[mes]),
+    pagasTotal:round2(fixasPagas+dinheiro+((state.cartaoPagos&&state.cartaoPagos[mes])?cartao:0)),
+    faltaPagar:round2((fixasTotal-fixasPagas)+((state.cartaoPagos&&state.cartaoPagos[mes])?0:cartao)+ajusteCartao+ajusteTabela)
   };
 }
 function guardadoAno(){
@@ -654,7 +656,7 @@ function renderNav(){
   }).join("");
   document.getElementById("sideNav").innerHTML = NAV.map(function(n){
     return '<button type="button" class="'+(view===n.id?"active":"")+'" data-action="nav" data-view="'+n.id+'">'+icon(n.icone)+n.label+'</button>';
-  }).join("") + '<div class="side-note">Dois celulares editando ao mesmo tempo pela pasta compartilhada no Drive.</div>';
+  }).join("") + '<div class="side-note">Dois celulares editando ao mesmo tempo, sincronizado pelo Supabase.</div>';
 }
 function go(v){
   if(v!=="mais") ocultosVisiveis=false;
@@ -760,8 +762,8 @@ function renderInicio(){
   var html=guardadoHtml();
 
   html += '<div class="kpis">'
-    + kpi("Contas pagas","var(--green)",fmt(round2(r.fixasPagas+r.dinheiro)),"fixas pagas + Outros")
-    + kpi("Contas não pagas","var(--amber)",fmt(r.fixasAbertas),abertas.length+" conta(s) aguardando")
+    + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
+    + kpi("Contas não pagas","var(--amber)",fmt(round2(r.fixasAbertas+(r.cartaoPago?0:r.cartao))),abertas.length+" conta(s) aguardando"+(r.cartaoPago?"":" + Cartão"))
     + kpi("Sobra do mês",r.sobra<0?"var(--red)":"var(--teal)",fmt(r.sobra),"receitas menos despesas")
     + kpi("Total dos cartões","var(--violet)",fmt(r.cartao),state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
     +'</div>';
@@ -828,12 +830,14 @@ function renderContas(){
           +'<button class="icon-btn" type="button" data-action="del-fixa" data-id="'+esc(f.id)+'" aria-label="Excluir despesa">'+icon("trash")+'</button></div>';
       }).join("")
     +'<div class="row"><div class="main"><strong>Cartão</strong><small>'+state.cartoes.map(function(c){return esc(c.nome)+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · ")+'</small></div>'
-    +'<div class="amount">'+fmt(r.cartao)+'</div>'
+    +'<div class="amount">'+fmt(r.cartaoPago?0:r.cartao)+'</div>'
+    +'<button class="toggle-paid '+(r.cartaoPago?"is-paid":"is-open")+'" type="button" data-action="toggle-cartao-pago" aria-pressed="'+r.cartaoPago+'">'+(r.cartaoPago?"PAGO":"NÃO PAGO")+'</button>'
     +'<button class="btn small ghost" type="button" data-action="nav" data-view="cartoes">Ver</button></div>'
     +'<div class="row"><div class="main"><strong>Outros</strong><small>Dinheiro / Pix do mês</small></div>'
     +'<div class="amount">'+fmt(r.dinheiro)+'</div>'
+    +'<button class="toggle-paid is-paid" type="button" disabled aria-pressed="true">PAGO</button>'
     +'<button class="btn small ghost" type="button" data-action="nav" data-view="lancar">Ver</button></div>' 
-    +'<div class="row"><div class="main"><strong>TOTAL</strong><small>pago '+fmt(r.fixasPagas)+' · falta pagar '+fmt(r.faltaPagar)+'</small></div><div class="amount">'+fmt(r.despesas)+'</div></div>'
+    +'<div class="row"><div class="main"><strong>TOTAL</strong><small>pago '+fmt(r.pagasTotal)+' · falta pagar '+fmt(r.faltaPagar)+'</small></div><div class="amount">'+fmt(r.despesas)+'</div></div>'
     +'</div>'
     +'<div class="btn-row" style="margin-top:12px"><button class="btn small" type="button" data-action="add-fixa">'+icon("plus")+'Nova despesa fixa</button>'
     +'</div></div>';
@@ -1508,6 +1512,12 @@ document.addEventListener("click",function(ev){
   else if(action==="month-prev"||action==="month-next"){
     var agora=Date.now(); if(window._mesClick && agora-window._mesClick<350) return; window._mesClick=agora;
     state.mes=shiftMes(mesAtual(),action==="month-next"?1:-1); save(); renderAll(); }
+  else if(action==="toggle-cartao-pago"){
+    state.cartaoPagos=state.cartaoPagos||{};
+    if(state.cartaoPagos[mesAtual()]) delete state.cartaoPagos[mesAtual()];
+    else state.cartaoPagos[mesAtual()]=true;
+    save(); renderAll();
+  }
   else if(action==="toggle-pago"){
     var f=state.fixas.filter(function(x){return x.id===id;})[0];
     if(f){ f.pagos=f.pagos||{}; f.pagos[mesAtual()]=!f.pagos[mesAtual()]; save(); renderAll();
