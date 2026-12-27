@@ -303,6 +303,7 @@ code{background:#0d1730;border:1px solid var(--line);border-radius:6px;padding:1
       <!-- ================= CARTÕES ================= -->
       <section class="view" id="view-cartoes"></section>
       <!-- ================= MAIS ================= -->
+      <section class="view" id="view-metas"></section>
       <section class="view" id="view-mais"></section>
     </main>
   </div>
@@ -379,7 +380,8 @@ var ICONS = {
   calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  ring:'<circle cx="12" cy="15" r="6"/><path d="m8.5 6.5 2-3.5h3l2 3.5-3.5 3-3.5-3Z"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+    ring:'<circle cx="12" cy="15" r="6"/><path d="m8.5 6.5 2-3.5h3l2 3.5-3.5 3-3.5-3Z"/>',
   download:'<path d="M12 4v11M7 11l5 5 5-5M4.5 20.5h15"/>',
   upload:'<path d="M12 15V4M7 8.5l5-5 5 5M4.5 20.5h15"/>',
   cloud:'<path d="M7 18.5h10.5a4.3 4.3 0 0 0 .9-8.5A6 6 0 0 0 6.7 8.6 4.8 4.8 0 0 0 7 18.5Z"/>',
@@ -581,6 +583,7 @@ var NAV = [
   {id:"contas", label:"Contas", icone:"receipt"},
   {id:"lancar", label:"Outros", icone:"money"},
   {id:"cartoes", label:"Cartões", icone:"card"},
+  {id:"metas", label:"Metas", icone:"target"},
   {id:"mais", label:"Mais", icone:"dots"}
 ];
 function renderNav(){
@@ -688,21 +691,71 @@ function guardadoHtml(){
     +'<button class="btn" type="button" data-action="salvar-meta">Salvar meta</button></div>'
     +'</div>';
 }
+
+function renderMetas(){
+  document.getElementById("view-metas").innerHTML = guardadoHtml() + metasHtml();
+}
+function donutDespesas(r){
+  var partes=[
+    {label:"Fixas", valor:r.fixasTotal, cor:"#2dd4bf"},
+    {label:"Cartão", valor:r.cartao, cor:"#f472b6"},
+    {label:"Outros (Pix/Dinheiro)", valor:r.dinheiro, cor:"#60a5fa"}
+  ].filter(function(x){return x.valor>0;});
+  var total=partes.reduce(function(a,x){return a+x.valor;},0);
+  if(!total) return '<div class="empty">Sem despesas neste mês.</div>';
+  var acc=0, segs=partes.map(function(x){
+    var a0=acc/total*360; acc+=x.valor; var a1=acc/total*360;
+    return x.cor+" "+a0.toFixed(1)+"deg "+a1.toFixed(1)+"deg";
+  }).join(",");
+  var legenda=partes.map(function(x){
+    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0"><span style="width:12px;height:12px;border-radius:50%;background:'+x.cor+';flex:none"></span>'
+      +'<span style="flex:1;color:var(--muted)">'+x.label+'</span><strong>'+fmt(x.valor)+'</strong>'
+      +'<span style="color:var(--muted);width:44px;text-align:right">'+Math.round(x.valor/total*100)+'%</span></div>';
+  }).join("");
+  return '<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">'
+    +'<div style="width:150px;height:150px;border-radius:50%;flex:none;background:conic-gradient('+segs+');display:grid;place-items:center">'
+    +'<div style="width:92px;height:92px;border-radius:50%;background:var(--card,#161b22);display:grid;place-items:center;text-align:center"><div><div style="font-size:12px;color:var(--muted)">Despesas</div><strong>'+fmt(total)+'</strong></div></div></div>'
+    +'<div style="flex:1;min-width:210px">'+legenda+'</div></div>';
+}
+function barrasSobrasAno(){
+  var ano=mesAtual().slice(0,4), meses=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var vals=[], total=0, max=1;
+  for(var i=1;i<=12;i++){
+    var v=resumo(ano+"-"+String(i).padStart(2,"0")).sobra;
+    vals.push(v); total+=v; if(Math.abs(v)>max) max=Math.abs(v);
+  }
+  var bars=vals.map(function(v,i){
+    var h=Math.max(3,Math.round(Math.abs(v)/max*84));
+    var atual=(ano+"-"+String(i+1).padStart(2,"0"))===mesAtual();
+    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px" title="'+meses[i]+': '+fmt(v)+'">'
+      +'<div style="width:70%;max-width:26px;height:'+h+'px;border-radius:5px 5px 0 0;background:'+(v<0?"var(--red)":atual?"var(--teal)":"#1f6feb")+'"></div>'
+      +'<span style="font-size:11px;color:'+(atual?"var(--teal)":"var(--muted)")+';font-weight:'+(atual?"800":"400")+'">'+meses[i]+'</span></div>';
+  }).join("");
+  return '<div style="display:flex;align-items:flex-end;gap:4px;height:118px;padding-top:6px">'+bars+'</div>'
+    +'<p class="hint" style="color:var(--muted);margin-top:6px">Total do ano: <strong style="color:var(--text)">'+fmt(round2(total))+'</strong></p>';
+}
+function casaResumoHtml(){
+  var guardado=round2((state.guardados||[]).reduce(function(a,x){return a+(Number(x.valor)||0);},0));
+  var meta=Number(state.metaGuardado)||0;
+  var pct=meta>0?Math.min(100,Math.round(guardado/meta*100)):0;
+  return '<div class="card" data-action="nav" data-view="metas" style="cursor:pointer"><div class="bar-head"><span><strong>'+icon("home")+' Entrada da casa</strong></span><strong style="color:var(--teal)">'+pct+'%</strong></div>'
+    +'<div class="bar"><i style="width:'+Math.max(2,pct)+'%;background:linear-gradient(90deg,var(--teal),#0ea5e9)"></i></div>'
+    +'<p class="progress-note">'+fmt(guardado)+' de '+fmt(meta)+' · ver em Metas ›</p></div>';
+}
 function renderInicio(){
   var r=resumo();
-  var abertas=state.fixas.filter(function(f){return !(f.pagos&&f.pagos[mesAtual()]);})
-    .sort(function(a,b){return (a.dia||99)-(b.dia||99);});
-
-  var html=guardadoHtml();
-
-  html += '<div class="kpis">'
-    + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
-    + kpi("Contas não pagas","var(--amber)",fmt(r.fixasAbertas),abertas.length+" conta(s) aguardando")
-    + kpi("Sobra do mês",r.sobra<0?"var(--red)":"var(--teal)",fmt(r.sobra),"receitas menos despesas")
+  var abertas=state.fixas.filter(function(f){return !(f.pagos&&f.pagos[mesAtual()]);});
+  var html='<div class="card"><p class="sub" style="margin:0">Sobra do mês</p>'
+    +'<div class="gd-total" style="color:'+(r.sobra<0?"var(--red)":"var(--green)")+'">'+fmt(r.sobra)+'</div>'
+    +'<p class="hint" style="color:var(--muted)">receitas '+fmt(r.receitas)+' · despesas '+fmt(r.despesas)+'</p></div>';
+  html+='<div class="kpis">'
+    + kpi("Falta pagar","var(--amber)",fmt(r.fixasAbertas),abertas.length+" conta(s) aguardando")
     + kpi("Cartão não pago","var(--violet)",fmt(r.cartaoPago?0:r.cartao),r.cartaoPago?"fatura paga":state.cartoes.map(function(c){return c.nome+" "+fmt(faturaCartao(c.nome).fatura);}).join(" · "))
+    + kpi("Contas pagas","var(--green)",fmt(r.pagasTotal),"fixas pagas + Outros"+(r.cartaoPago?" + Cartão":""))
     +'</div>';
-
-
+  html+='<div class="card"><h2>Para onde vai o dinheiro</h2>'+donutDespesas(r)+'</div>';
+  html+='<div class="card"><h2>Sobras do ano</h2>'+barrasSobrasAno()+'</div>';
+  html+=casaResumoHtml();
   document.getElementById("view-inicio").innerHTML=html;
 }
 
@@ -945,7 +998,7 @@ function resumoRow(label,valor,cls){
 
 function renderAll(){
   document.getElementById("monthLabel").textContent=mesLabel(mesAtual());
-  renderNav(); renderInicio(); renderContas(); renderLancar(); renderCartoes(); renderMais();
+  renderNav(); renderInicio(); renderContas(); renderLancar(); renderCartoes(); renderMetas(); renderMais();
   updateSyncPill();
 }
 
@@ -970,7 +1023,7 @@ function openModal(title, fields, onSave){
 function closeModal(){ document.getElementById("modalBack").classList.remove("show"); modalCtx=null; }
 function modalValues(){
   var out={};
-  modalCtx.fields.forEach(function(f){ out[f.key]=document.getElementById("mf-"+f.key).value; });
+  modalCtx.fields.forEach(function(f){ var el=document.getElementById("mf-"+f.key); out[f.key]=el?el.value:""; });
   return out;
 }
 function valorStr(v){ return String(Number(v)||0).replace(".",","); }
